@@ -1,7 +1,7 @@
 {
   "name": "claude-statusline",
-  "version": "1.0.0",
-  "description": "A status line for Claude Code — model, active task, dir@branch, context usage, rate limits, and cost",
+  "version": "1.1.0",
+  "description": "A status line for Claude Code — model, active task, dir@branch, context usage, rate limits, and cost — plus a context monitor hook",
   "main": "statusline.cjs",
   "scripts": {
     "test": "node --test tests/*.test.js"
