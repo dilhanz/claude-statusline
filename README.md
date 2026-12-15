@@ -1,6 +1,6 @@
 # claude-statusline
 
-A status line for [Claude Code](https://claude.com/claude-code). One line, no dependencies, pure Node.js built-ins.
+A status line for [Claude Code](https://claude.com/claude-code), plus an optional context monitor that warns Claude itself when its context runs low. No dependencies, pure Node.js built-ins.
 
 ```
 Claude Opus 5 │ Refactoring the parser │ ship@main │ 47k/200k ████░░░░░░ 40% │ think on │ 5h ●●○○○○ 31% @2h14m │ 7d ●●●●○○ 68% @3d │ $1.42
@@ -43,6 +43,27 @@ Then point `statusLine` at it in `~/.claude/settings.json`:
 
 Restart Claude Code (or run `/config`) and the line appears.
 
+### Context monitor (optional)
+
+To let Claude see context pressure too, register `context-monitor.cjs` as a `PostToolUse` hook in the same file:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|Bash|PowerShell|Agent",
+        "hooks": [
+          { "type": "command", "command": "node ~/.claude/claude-statusline/context-monitor.cjs" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+It needs the status line installed, since that is what writes the numbers it reads. See [Context monitor](#context-monitor) below.
+
 ## How it works
 
 Claude Code invokes the command on its **StatusLine** event, pipes a JSON payload on stdin, and renders whatever the process writes to stdout. This script parses that payload, gathers two extras locally (git branch via `git rev-parse`, the active todo from `~/.claude/todos`), and writes one ANSI-coloured line.
@@ -63,14 +84,30 @@ ${CLAUDE_PLUGIN_DATA:-$TMPDIR/claude-ship}/claude-ctx-{session_id}.json
 
 The status line is only visible to *you* — a hook that wants Claude to react to context pressure has no other way to learn about it. Consuming that file is optional; if nothing reads it, the write is harmless. It is written atomically (temp file + rename) so a reader never sees a partial JSON document.
 
+### Context monitor
+
+`context-monitor.cjs` is the reader. After each matched tool use it opens the bridge file for the session and, when remaining context is low, prints `hookSpecificOutput.additionalContext`, which Claude Code adds to the conversation:
+
+| Remaining context | Message |
+|---|---|
+| > 35% | nothing |
+| ≤ 35% | `CONTEXT MONITOR WARNING` — wrap up the current task, start nothing new and complex |
+| ≤ 25% | `CONTEXT MONITOR CRITICAL` — stop, save state, tell the user |
+
+After a warning, the next four tool uses stay quiet, so the same warning does not repeat on every call. Going from WARNING to CRITICAL skips that wait. Metrics older than 60 seconds are ignored, and so is a missing bridge file or one with no `remaining_percentage`. Its debounce state lives next to the bridge file as `claude-ctx-{session_id}-warned.json`. Like the status line, it never throws: any failure exits 0 with no output.
+
+Both scripts resolve the bridge directory the same way (`$CLAUDE_PLUGIN_DATA`, else `$TMPDIR/claude-ship`). If you change one, change the other.
+
 ## Customising
 
-Everything lives in one file. The pieces worth touching are at the top:
+The status line is one file, `statusline.cjs`. The pieces worth touching are at the top:
 
 - `C` — the ANSI colour table (24-bit truecolor).
 - `contextBar()` — bar width, glyphs, and the 63/81/95 colour thresholds.
 - `rateBar()` — the 5h/7d dot bars and their 50/70/90 thresholds.
 - `main()` — the `parts.push(...)` order, which is the segment order.
+
+The monitor's knobs are the constants at the top of `context-monitor.cjs`: `WARNING_THRESHOLD`, `CRITICAL_THRESHOLD`, `STALE_SECONDS`, and `DEBOUNCE_CALLS`.
 
 ## Tests
 
@@ -78,11 +115,11 @@ Everything lives in one file. The pieces worth touching are at the top:
 npm test
 ```
 
-14 tests over `node --test`, covering the context scaling math, bar rendering, colour thresholds, model/directory display, and the atomic bridge write.
+27 tests over `node --test`. The status line tests cover the context scaling math, bar rendering, colour thresholds, model/directory display, and the atomic bridge write. The monitor tests cover its thresholds, debounce and escalation, the silent paths, and one end-to-end run where the status line writes the bridge file and the monitor reads it.
 
 ## Credit
 
-Extracted from the status line built for [Ship](https://github.com/dilhanz/ship), a feature-centric development framework for Claude Code.
+Extracted from the status line and context monitor built for [Ship](https://github.com/dilhanz/ship), a feature-centric development framework for Claude Code.
 
 ## License
 
