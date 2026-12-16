@@ -134,6 +134,19 @@ describe('context-monitor hook', () => {
     assert.equal((await runMonitor()).message, '');
   });
 
+  it('is silent inside a subagent, and leaves the parent its first warning', async () => {
+    writeMetrics({ remaining_percentage: 10, used_pct: 90 });
+    const inSubagent = { session_id: SESSION, agent_id: 'a1b2c3', agent_type: 'general-purpose' };
+    assert.deepEqual(await run(MONITOR, inSubagent), { code: 0, raw: '' });
+    assert.match((await runMonitor()).message, /CRITICAL/);
+  });
+
+  it('still warns the main thread of a session started with --agent', async () => {
+    writeMetrics({ remaining_percentage: 10, used_pct: 90 });
+    const { message } = await runMonitor({ session_id: SESSION, agent_type: 'general-purpose' });
+    assert.match(message, /CRITICAL/);
+  });
+
   it('is silent on malformed stdin or a missing session id', async () => {
     writeMetrics({ remaining_percentage: 10, used_pct: 100 });
     assert.deepEqual(await run(MONITOR, '{not json'), { code: 0, raw: '' });

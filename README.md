@@ -94,7 +94,7 @@ The status line is only visible to *you* — a hook that wants Claude to react t
 | ≤ 35% | `CONTEXT MONITOR WARNING` — wrap up the current task, start nothing new and complex |
 | ≤ 25% | `CONTEXT MONITOR CRITICAL` — stop, save state, tell the user |
 
-After a warning, the next four tool uses stay quiet, so the same warning does not repeat on every call. Going from WARNING to CRITICAL skips that wait. Metrics older than 60 seconds are ignored, and so is a missing bridge file or one with no `remaining_percentage`. Its debounce state lives next to the bridge file as `claude-ctx-{session_id}-warned.json`. Like the status line, it never throws: any failure exits 0 with no output.
+After a warning, the next four tool uses stay quiet, so the same warning does not repeat on every call. Going from WARNING to CRITICAL skips that wait. Metrics older than 60 seconds are ignored, and so is a missing bridge file or one with no `remaining_percentage`. It is also silent inside subagents: they share the parent's session id, so the bridge file would show them the parent's usage instead of their own. Its debounce state lives next to the bridge file as `claude-ctx-{session_id}-warned.json`. Like the status line, it never throws: any failure exits 0 with no output.
 
 Both scripts resolve the bridge directory the same way (`$CLAUDE_PLUGIN_DATA`, else `$TMPDIR/claude-ship`). If you change one, change the other.
 
@@ -115,7 +115,7 @@ The monitor's knobs are the constants at the top of `context-monitor.cjs`: `WARN
 npm test
 ```
 
-27 tests over `node --test`. The status line tests cover the context scaling math, bar rendering, colour thresholds, model/directory display, and the atomic bridge write. The monitor tests cover its thresholds, debounce and escalation, the silent paths, and one end-to-end run where the status line writes the bridge file and the monitor reads it.
+29 tests over `node --test`. The status line tests cover the context scaling math, bar rendering, colour thresholds, model/directory display, and the atomic bridge write. The monitor tests cover its thresholds, debounce and escalation, the silent paths, and one end-to-end run where the status line writes the bridge file and the monitor reads it.
 
 ## Credit
 
