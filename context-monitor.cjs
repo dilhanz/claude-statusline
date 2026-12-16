@@ -16,6 +16,9 @@
 // Debounce: after a warning, the next 4 tool uses stay quiet. Escalating from
 // WARNING to CRITICAL bypasses the debounce.
 //
+// Silent inside a subagent: a subagent shares its parent's session_id, so the
+// bridge file holds the parent's usage, not the subagent's.
+//
 // Never throws and never blocks: any failure exits 0 with no output.
 
 const fs = require('fs');
@@ -40,6 +43,9 @@ function readJson(filePath) {
 
 // Returns the warning text to inject, or '' for none.
 function evaluate(data) {
+  // Claude Code sets agent_id only when the hook fires inside a subagent.
+  if (data.agent_id) return '';
+
   const sessionId = sanitizeId(data.session_id);
   if (!sessionId) return '';
 
