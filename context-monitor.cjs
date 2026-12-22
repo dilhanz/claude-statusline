@@ -10,8 +10,11 @@
 //   3. below a threshold it prints hookSpecificOutput.additionalContext
 //
 // Thresholds (remaining_percentage of the raw context window):
-//   WARNING  <= 35%  wrap up the current task
-//   CRITICAL <= 25%  stop and save state
+//   WARNING  <= 35%  save findings as you go, read less into context
+//   CRITICAL <= 25%  save progress to disk now, then continue
+//
+// Neither level asks Claude to stop: Claude Code compacts the conversation by
+// itself, so what matters is that nothing lives only in the conversation.
 //
 // Debounce: after a warning, the next 4 tool uses stay quiet. Escalating from
 // WARNING to CRITICAL bypasses the debounce.
@@ -88,13 +91,14 @@ function evaluate(data) {
   if (level === 'critical') {
     return (
       `CONTEXT MONITOR CRITICAL: Usage at ${usedPct}%. Remaining: ${remaining}%. ` +
-      'STOP new work immediately. Save state now (commit or write down where you are) ' +
-      'and tell the user that context is nearly exhausted.'
+      'Save your progress to disk now: decisions, findings and the next step. ' +
+      'Then continue the task. Compaction is automatic, so do not stop or hand off because of this message.'
     );
   }
   return (
     `CONTEXT MONITOR WARNING: Usage at ${usedPct}%. Remaining: ${remaining}%. ` +
-    'Begin wrapping up the current task. Do not start new complex work.'
+    'Continue the task, but write decisions and findings to disk as you go ' +
+    'and avoid reading large files or images into context.'
   );
 }
 
