@@ -91,8 +91,8 @@ The status line is only visible to *you* — a hook that wants Claude to react t
 | Remaining context | Message |
 |---|---|
 | > 35% | nothing |
-| ≤ 35% | `CONTEXT MONITOR WARNING` — wrap up the current task, start nothing new and complex |
-| ≤ 25% | `CONTEXT MONITOR CRITICAL` — stop, save state, tell the user |
+| ≤ 35% | `CONTEXT MONITOR WARNING` — keep going, save decisions and findings to disk, avoid large reads |
+| ≤ 25% | `CONTEXT MONITOR CRITICAL` — save progress to disk now, then continue; compaction is automatic |
 
 After a warning, the next four tool uses stay quiet, so the same warning does not repeat on every call. Going from WARNING to CRITICAL skips that wait. Metrics older than 60 seconds are ignored, and so is a missing bridge file or one with no `remaining_percentage`. It is also silent inside subagents: they share the parent's session id, so the bridge file would show them the parent's usage instead of their own. Its debounce state lives next to the bridge file as `claude-ctx-{session_id}-warned.json`. Like the status line, it never throws: any failure exits 0 with no output.
 
